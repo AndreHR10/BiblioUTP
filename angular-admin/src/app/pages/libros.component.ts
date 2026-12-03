@@ -183,25 +183,13 @@ export class LibrosComponent implements OnInit {
 
   eliminar(l: Libro) {
     if (!confirm(`¿Eliminar "${l.titulo}"?`)) return;
+    this.error = '';
 
-    this.api.listarPrestamos().subscribe(ps => {
-
-      if (
-        ps.some(
-          p =>
-            p.libroId === l.id &&
-            ['pendiente', 'aprobado'].includes(p.estado)
-        )
-      ) {
-        this.error = 'No se puede eliminar: tiene solicitudes pendientes o préstamos aprobados.';
-        return;
+    this.api.eliminarLibro(l.id!).subscribe({
+      next: () => this.cargar(),
+      error: (err) => {
+        this.error = err?.error?.error || 'No se pudo eliminar el libro.';
       }
-
-      this.api.eliminarLibro(l.id!).subscribe({
-        next: () => this.cargar(),
-        error: () => this.error = 'No se pudo eliminar el libro.'
-      });
-
     });
   }
 }

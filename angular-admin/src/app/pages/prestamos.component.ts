@@ -157,41 +157,24 @@ export class PrestamosComponent implements OnInit, OnDestroy {
     this.error = '';
     this.mensaje = '';
 
-    const l = this.libros.find(x => x.id === p.libroId);
-
-    if (!l || l.disponibles < 1) {
-      this.error = 'No se puede aprobar: el libro no tiene ejemplares disponibles.';
-      return;
-    }
-
-    const total = this.prestamos.filter(
-      x =>
-        x.estudianteId === p.estudianteId &&
-        ['aprobado', 'pendiente'].includes(x.estado)
-    ).length;
-
-    if (total > 3) {
-      this.error = 'El estudiante supera el límite de 3 préstamos activos/pendientes.';
-      return;
-    }
-
-    this.api.actualizarDisponibilidad(l.id!, l.disponibles - 1).subscribe({
-      next: () => this.api.cambiarEstadoPrestamo(p.id, {
-        estado: 'aprobado',
-        fechaPrestamo: this.obtenerFechaLocal()
-      }).subscribe({
-        next: () => {
-          this.mensaje = `Solicitud ${p.codigo} aprobada.`;
-          this.cargar();
-        },
-        error: () => this.error = 'No se pudo actualizar el préstamo.'
-      }),
-      error: () => this.error = 'No se pudo actualizar la disponibilidad.'
+    this.api.cambiarEstadoPrestamo(p.id, {
+      estado: 'aprobado',
+      fechaPrestamo: this.obtenerFechaLocal()
+    }).subscribe({
+      next: () => {
+        this.mensaje = `Solicitud ${p.codigo} aprobada.`;
+        this.cargar();
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'No se pudo aprobar la solicitud.';
+      }
     });
   }
 
   rechazar(p: Prestamo) {
     if (!confirm(`¿Rechazar la solicitud ${p.codigo}?`)) return;
+    this.error = '';
+    this.mensaje = '';
 
     this.api.cambiarEstadoPrestamo(p.id, {
       estado: 'rechazado'
@@ -200,33 +183,27 @@ export class PrestamosComponent implements OnInit, OnDestroy {
         this.mensaje = `Solicitud ${p.codigo} rechazada.`;
         this.cargar();
       },
-      error: () => this.error = 'No se pudo rechazar la solicitud.'
+      error: (err) => {
+        this.error = err?.error?.error || 'No se pudo rechazar la solicitud.';
+      }
     });
   }
 
   devolver(p: Prestamo) {
-    const l = this.libros.find(x => x.id === p.libroId);
+    this.error = '';
+    this.mensaje = '';
 
-    if (!l) {
-      this.error = 'No se encontró el libro asociado.';
-      return;
-    }
-
-    this.api.actualizarDisponibilidad(
-      l.id!,
-      Math.min(l.ejemplares, l.disponibles + 1)
-    ).subscribe({
-      next: () => this.api.cambiarEstadoPrestamo(p.id, {
-        estado: 'devuelto',
-        fechaDevolucion: this.obtenerFechaLocal()
-      }).subscribe({
-        next: () => {
-          this.mensaje = `Devolución de ${p.codigo} registrada.`;
-          this.cargar();
-        },
-        error: () => this.error = 'No se pudo actualizar el préstamo.'
-      }),
-      error: () => this.error = 'No se pudo actualizar el inventario.'
+    this.api.cambiarEstadoPrestamo(p.id, {
+      estado: 'devuelto',
+      fechaDevolucion: this.obtenerFechaLocal()
+    }).subscribe({
+      next: () => {
+        this.mensaje = `Devolución de ${p.codigo} registrada.`;
+        this.cargar();
+      },
+      error: (err) => {
+        this.error = err?.error?.error || 'No se pudo registrar la devolución.';
+      }
     });
   }
 

@@ -1,6 +1,5 @@
-
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 export interface Estudiante {
@@ -11,8 +10,9 @@ export interface Estudiante {
   rol: string;
 }
 
-interface UsuarioAPI extends Estudiante {
-  password: string;
+interface LoginResponse {
+  token: string;
+  usuario: Estudiante;
 }
 
 @Injectable({
@@ -21,6 +21,7 @@ interface UsuarioAPI extends Estudiante {
 export class EstudianteAuthService {
   private api = 'http://localhost:3000';
   private key = 'biblioutp_estudiante_session';
+  private tokenKey = 'biblioutp_estudiante_token';
 
   constructor(private http: HttpClient) {}
 
@@ -36,47 +37,42 @@ export class EstudianteAuthService {
     }
   }
 
+  get token(): string | null {
+    return sessionStorage.getItem(this.tokenKey);
+  }
+
   get estaAutenticado(): boolean {
-    return this.estudiante?.rol === 'estudiante';
+    return this.estudiante?.rol === 'estudiante' && !!this.token;
   }
 
   async login(correo: string, password: string): Promise<string | null> {
     try {
-      const usuarios = await firstValueFrom(
-        this.http.get<UsuarioAPI[]>(`${this.api}/usuarios`, {
-          params: { correo }
+      const { token, usuario } = await firstValueFrom(
+        this.http.post<LoginResponse>(`${this.api}/auth/login`, {
+          correo,
+          password
         })
       );
-
-      const usuario = usuarios.find(
-        u =>
-          u.correo.toLowerCase() === correo.toLowerCase() &&
-          u.password === password
-      );
-
-      if (!usuario) {
-        return 'Correo o contraseña incorrectos.';
-      }
 
       if (usuario.rol !== 'estudiante') {
         return 'Esta cuenta no pertenece a un estudiante.';
       }
 
-      const { password: _, ...datosSeguros } = usuario;
-
-      sessionStorage.setItem(
-        this.key,
-        JSON.stringify(datosSeguros)
-      );
+      sessionStorage.setItem(this.key, JSON.stringify(usuario));
+      sessionStorage.setItem(this.tokenKey, token);
 
       return null;
 
-    } catch {
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status !== 0) {
+        return err.error?.error || 'Correo o contraseña incorrectos.';
+      }
       return 'No se pudo conectar con el servidor.';
     }
   }
 
   logout(): void {
     sessionStorage.removeItem(this.key);
+    sessionStorage.removeItem(this.tokenKey);
   }
 }
