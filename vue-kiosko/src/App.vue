@@ -5,7 +5,7 @@ import GrillaDisponibilidad from "./components/GrillaDisponibilidad.vue";
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 const libros = ref([]);
-const prestamos = ref([]);
+const pendientesCount = ref(0);
 const categoria = ref("");
 const seleccionado = ref(null);
 const cargando = ref(true);
@@ -23,27 +23,38 @@ const filtrados = computed(() =>
   )
 );
 
-const solicitudesPendientes = computed(
-  () => prestamos.value.filter((prestamo) => prestamo.estado === "pendiente").length
-);
+const solicitudesPendientes = computed(() => pendientesCount.value);
 
 async function cargarDatos() {
   try {
-    const [respuestaLibros, respuestaPrestamos] = await Promise.all([
+    const [respuestaLibros, respuestaEstadisticas] = await Promise.all([
       fetch(`${API_URL}/libros`),
-      fetch(`${API_URL}/prestamos`)
+      fetch(`${API_URL}/estadisticas`)
     ]);
 
-    if (!respuestaLibros.ok || !respuestaPrestamos.ok) {
+    if (!respuestaLibros.ok) {
       throw new Error("La API respondió con un error.");
     }
 
     libros.value = await respuestaLibros.json();
-    prestamos.value = await respuestaPrestamos.json();
+
+    if (respuestaEstadisticas.ok) {
+      const estadisticas = await respuestaEstadisticas.json();
+      pendientesCount.value = estadisticas.porEstado?.pendiente ?? 0;
+    } else if (respuestaEstadisticas.status === 404) {
+      const respuestaPrestamos = await fetch(`${API_URL}/prestamos`);
+      if (respuestaPrestamos.ok) {
+        const lista = await respuestaPrestamos.json();
+        pendientesCount.value = lista.filter(
+          (prestamo) => prestamo.estado === "pendiente"
+        ).length;
+      }
+    }
+
     error.value = "";
   } catch {
     error.value =
-      "No se pudo conectar con BiblioUTP. Inicia api-mock en el puerto 3000.";
+      "No se pudo conectar con BiblioUTP. Inicia api-express en el puerto 3000.";
   } finally {
     cargando.value = false;
   }

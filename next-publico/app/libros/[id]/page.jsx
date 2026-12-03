@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { obtenerLibro, obtenerPrestamos } from "../../../lib/api.js";
+import { obtenerLibro, obtenerPrestamosSemana } from "../../../lib/api.js";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +28,7 @@ export default async function DetallePublico({ params }) {
 
   let prestamosSemana = [];
   try {
-    const prestamos = await obtenerPrestamos();
+    const prestamos = await obtenerPrestamosSemana(libro.id);
     const inicio = obtenerInicioSemana();
     const fin = new Date(inicio);
     fin.setDate(fin.getDate() + 7);

@@ -1,5 +1,5 @@
 import { createContext, useContext, useMemo, useState } from "react";
-import { api } from "../services/api.js";
+import { TOKEN_STORAGE_KEY, api } from "../services/api.js";
 
 const AuthContext = createContext(null);
 const STORAGE_KEY = "biblioutp-estudiante";
@@ -7,10 +7,17 @@ const STORAGE_KEY = "biblioutp-estudiante";
 function getSavedUser() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     const user = saved ? JSON.parse(saved) : null;
-    return user?.rol === "estudiante" ? user : null;
+    if (user?.rol === "estudiante" && token) {
+      return user;
+    }
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    return null;
   } catch {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
     return null;
   }
 }
@@ -19,28 +26,28 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(getSavedUser);
 
   const login = async (correo, password) => {
-    const response = await api.get("/usuarios", { params: { correo } });
-    const account = response.data.find((candidate) =>
-      candidate.correo.toLowerCase() === correo.trim().toLowerCase()
-      && candidate.password === password
-      && candidate.rol === "estudiante"
-    );
-    if (!account) return false;
+    const response = await api.post("/auth/login", { correo, password });
+    const { token, usuario } = response.data || {};
+    if (!token || usuario?.rol !== "estudiante") {
+      return false;
+    }
 
     const student = {
-      id: account.id,
-      nombre: account.nombre,
-      correo: account.correo,
-      codigo: account.codigo,
-      rol: account.rol
+      id: usuario.id,
+      nombre: usuario.nombre,
+      correo: usuario.correo,
+      codigo: usuario.codigo,
+      rol: usuario.rol
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(student));
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
     setUser(student);
     return true;
   };
 
   const logout = () => {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
     setUser(null);
   };
 

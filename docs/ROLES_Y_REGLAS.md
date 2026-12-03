@@ -31,5 +31,5 @@
 - Avance 3: integración de ambos portales con el API.
 - Avance 5: autorización real en Express mediante JWT y middleware por rol.
 
-## Límite técnico
-JSON Server no implementa autorización por roles en el servidor. El login del Avance 1 es simulado en Angular, como indica la guía. El guard protege las rutas Angular, pero no convierte JSON Server en una API segura. No usar este mock en producción.
+## Estado técnico en Avance 5
+`api-express` implementa la autorización real en el servidor mediante JWT (`jsonwebtoken`), cifrado de contraseñas (`bcryptjs`) y middlewares (`verificarToken` y `soloAdmin`), sustituyendo a `api-mock` (`json-server`) para la entrega final.

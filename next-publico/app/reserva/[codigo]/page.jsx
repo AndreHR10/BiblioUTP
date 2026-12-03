@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { obtenerPrestamos } from "../../../lib/api.js";
+import { obtenerPrestamoPorCodigo } from "../../../lib/api.js";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +12,10 @@ export async function generateMetadata({ params }) {
 
 export default async function EstadoPrestamoPublico({ params }) {
   const codigo = decodeURIComponent(params.codigo).trim().toUpperCase();
-  let prestamos = [];
+  let prestamo = null;
 
   try {
-    prestamos = await obtenerPrestamos();
+    prestamo = await obtenerPrestamoPorCodigo(codigo);
   } catch {
     return (
       <main className="page">
@@ -24,9 +24,6 @@ export default async function EstadoPrestamoPublico({ params }) {
     );
   }
 
-  const prestamo = prestamos.find(
-    (item) => String(item.codigo).toUpperCase() === codigo
-  );
   if (!prestamo) notFound();
 
   const estados = {

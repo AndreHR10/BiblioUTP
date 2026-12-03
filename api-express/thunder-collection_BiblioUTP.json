@@ -1,0 +1,87 @@
+{
+  "clientName": "Thunder Client",
+  "collectionName": "BiblioUTP - Avance 5 (Express + JWT)",
+  "dateExported": "2026-12-03T00:00:00.000Z",
+  "version": "1.2",
+  "requests": [
+    {
+      "name": "1. Login Admin (JWT)",
+      "url": "http://localhost:3000/auth/login",
+      "method": "POST",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"correo\": \"admin@biblioutp.edu.pe\",\n  \"password\": \"Admin123*\"\n}"
+      }
+    },
+    {
+      "name": "2. Login Estudiante (JWT)",
+      "url": "http://localhost:3000/auth/login",
+      "method": "POST",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"correo\": \"u20231234@utp.edu.pe\",\n  \"password\": \"Est123*\"\n}"
+      }
+    },
+    {
+      "name": "3. Listar libros (Público)",
+      "url": "http://localhost:3000/libros",
+      "method": "GET"
+    },
+    {
+      "name": "4. Crear libro (Requiere Admin)",
+      "url": "http://localhost:3000/libros",
+      "method": "POST",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{token_admin}}" }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"titulo\": \"You Don't Know JS\",\n  \"autor\": \"Kyle Simpson\",\n  \"categoria\": \"Programación\",\n  \"editorial\": \"O'Reilly\",\n  \"anio\": 2020,\n  \"isbn\": \"9781491904244\",\n  \"ejemplares\": 3,\n  \"disponibles\": 3,\n  \"estado\": \"activo\"\n}"
+      }
+    },
+    {
+      "name": "5. Préstamos sin token (Debe responder 401)",
+      "url": "http://localhost:3000/prestamos",
+      "method": "GET"
+    },
+    {
+      "name": "6. Solicitar préstamo (Requiere Estudiante)",
+      "url": "http://localhost:3000/prestamos",
+      "method": "POST",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{token_estudiante}}" }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"libroId\": 1\n}"
+      }
+    },
+    {
+      "name": "7. Aprobar préstamo (Requiere Admin)",
+      "url": "http://localhost:3000/prestamos/21",
+      "method": "PATCH",
+      "headers": [
+        { "name": "Content-Type", "value": "application/json" },
+        { "name": "Authorization", "value": "Bearer {{token_admin}}" }
+      ],
+      "body": {
+        "type": "json",
+        "raw": "{\n  \"estado\": \"aprobado\"\n}"
+      }
+    },
+    {
+      "name": "8. Estadísticas generales",
+      "url": "http://localhost:3000/estadisticas",
+      "method": "GET"
+    },
+    {
+      "name": "9. Consulta pública por código",
+      "url": "http://localhost:3000/publico/prestamos/codigo/PRE-0001",
+      "method": "GET"
+    }
+  ]
+}

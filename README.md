@@ -25,10 +25,11 @@ BiblioUTP/
 ├── angular-admin/           # Panel de administración
 ├── react-estudiante/        # Portal del estudiante
 ├── vue-kiosko/              # Kiosko de disponibilidad
-└── next-publico/            # Catálogo y consulta pública SSR
+├── next-publico/            # Catálogo y consulta pública SSR
+└── api-express/             # Backend real con Express, JWT y bcrypt (Avance 5)
 ```
 
-`api-express/` no se incluye todavía: corresponde al Avance 5 (backend real con autenticación JWT) y no forma parte de esta entrega.
+En el Avance 5, `api-express/` reemplaza a `api-mock/` en el puerto `3000` manteniendo el mismo contrato REST y trasladando las validaciones y reglas de negocio al servidor.
 
 ## Funcionalidades por módulo
 
@@ -73,7 +74,15 @@ BiblioUTP/
 - Detalle SSR en `/libros/[id]`, con préstamos aprobados del libro durante la semana actual.
 - Consulta pública del estado por código en `/reserva/[codigo]` (por ejemplo, `/reserva/PRE-0001`); formulario de búsqueda en `/prestamo`.
 - Metadata por página y pantalla 404 para libros o códigos inexistentes.
-- Las páginas consultan la API mock desde el servidor y usan `cache: no-store` para mostrar datos recientes.
+- Las páginas consultan la API desde el servidor usando endpoints públicos (`GET /libros`, `GET /libros/:id`, `GET /publico/prestamos/codigo/:codigo`, `GET /publico/libros/:id/prestamos-semana`) con `cache: no-store`.
+
+### `api-express/` — Avance 5 / Semana 17
+- Backend real con Express 4, arquitectura por capas (`routes/`, `controllers/`, `middlewares/`, `data/`) y persistencia en `src/data/db.json` mediante `fs/promises`.
+- Autenticación real con `POST /auth/login`: compara contraseñas cifradas con `bcryptjs` y firma un JWT (`jsonwebtoken`, expiración `2h`) con `id` y `rol`.
+- Middlewares propios: `registrarPeticion` (método, ruta, código HTTP y tiempo en ms), `verificarToken`, `soloAdmin` y `manejadorErrores` centralizado.
+- Validación y reglas de negocio en el servidor reutilizando `core-js` (`validadores.js`, `modelos.js` y `estadisticas.js`), devolviendo códigos `400`, `401`, `403`, `404` y `409`.
+- Integración con los 4 frontends: Angular envía el JWT mediante `authInterceptor` (`HttpInterceptorFn`); React lo envía mediante el interceptor de petición de Axios y `beforeRequest` de Alova; Vue y Next consumen únicamente endpoints públicos.
+- Colección de pruebas para Thunder Client en `api-express/thunder-collection_BiblioUTP.json` y pruebas automatizadas en `api-express/tests/api.test.js`.
 
 ## Roles y cuentas de prueba
 
@@ -104,15 +113,18 @@ npm install
 npm test
 ```
 
-### 2. API simulada
+### 2. API Express (Avance 5 — reemplaza a `api-mock`)
 
 ```bash
-cd api-mock
+cd api-express
 npm install
-npm run api
+npm test
+npm start
 ```
 
-API: `http://localhost:3000`
+API: `http://localhost:3000` (usa `npm run dev` para recarga automática con `--watch`).
+
+*(Opcional para avances anteriores: `cd api-mock && npm install && npm run api` en el puerto 3000).*
 
 ### 3. Panel Angular
 
@@ -158,15 +170,17 @@ Abre `http://localhost:3001`.
 
 En Next.js abre `/libros` o `/libros/1` y utiliza **Ver código fuente de la página** (Ctrl+U en el navegador). El contenido principal debe aparecer en el HTML recibido del servidor.
 
-## Orden recomendado para probar la integración
+## Orden recomendado para probar la integración (Avance 5)
 
-1. Inicia `api-mock` y mantenlo abierto.
-2. Inicia Angular, React, Vue y Next en terminales separadas.
-3. En React, inicia sesión como estudiante y crea una solicitud.
-4. En Angular, inicia sesión como administrador y aprueba o rechaza la solicitud.
-5. En React, entra a **Mis préstamos** y pulsa **Actualizar desde API** para ver el nuevo estado.
-6. En Vue, verifica la disponibilidad; el kiosko se actualiza automáticamente cada 30 segundos.
-7. En Next, abre el catálogo y consulta el detalle o el estado público con el código del préstamo.
+1. Inicia `api-express` en el puerto `3000` y mantenlo abierto (no inicies `api-mock` al mismo tiempo).
+2. Inicia Angular (`4200`), React (`5173`), Vue (`5174`) y Next (`3001`) en terminales separadas.
+3. En React, inicia sesión como estudiante (`POST /auth/login` con JWT) y crea una solicitud (`POST /prestamos`).
+4. Comprueba una regla de negocio en servidor (por ejemplo, solicitar un libro con `0` disponibles o superar 3 préstamos activos/pendientes devuelve `409 Conflict`).
+5. En Angular, inicia sesión como administrador (`POST /auth/login` con JWT) y aprueba la solicitud (`PATCH /prestamos/:id`); la disponibilidad del libro se descuenta automáticamente en el servidor.
+6. En React, entra a **Mis préstamos** y pulsa **Actualizar desde API** para ver el nuevo estado.
+7. En Vue, verifica que la disponibilidad del libro cambió en el kiosko (actualización cada 30 s o manual).
+8. En Next, abre el catálogo (`/libros`) o consulta el estado público del préstamo por código (`/reserva/PRE-0001`).
+9. En Thunder Client, envía `GET /prestamos` sin cabecera `Authorization` para verificar la respuesta `401`.
 
 ## Variables opcionales
 
@@ -180,7 +194,7 @@ Ejecuta en cada módulo:
 npm run build
 ```
 
-En `core-js` y `react-estudiante` también puedes ejecutar `npm test`. No se incluyen carpetas `node_modules`; cada módulo instala sus dependencias de forma independiente.
+En `core-js`, `api-express` y `react-estudiante` también puedes ejecutar `npm test`. No se incluyen carpetas `node_modules`; cada módulo instala sus dependencias de forma independiente.
 
 ## Comparación de tecnologías
 
@@ -195,4 +209,4 @@ En `core-js` y `react-estudiante` también puedes ejecutar `npm test`. No se inc
 
 ## Alcance y seguridad
 
-`api-mock` y las credenciales de demostración son recursos académicos. JSON Server no aplica autorización real ni transacciones seguras. Las validaciones del frontend no sustituyen controles del backend. El backend Express con JWT, autorización por rol y persistencia segura se desarrollará en el Avance 5.
+En `api-mock` (Avances 1–4) las credenciales se almacenan en texto plano con fines académicos porque JSON Server no aplica autorización real. En el Avance 5 (`api-express`), las contraseñas en `api-express/src/data/db.json` están cifradas con `bcryptjs`, los endpoints protegidos validan tokens JWT con expiración (`2h`) y rol (`admin` / `estudiante`), y todas las reglas de negocio se verifican en el servidor reutilizando `core-js`.
